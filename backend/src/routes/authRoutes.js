@@ -14,13 +14,16 @@ const cookieOptions = {
 };
 
 // REGISTER
-
 router.post("/register", async (req, res) => {
   try {
     const { name, email, password, role = "jobseeker" } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({ success: false, message: "All fields are required" });
+    }
+
+    if (!["jobseeker", "employer"].includes(role)) {
+      return res.status(400).json({ success: false, message: "Invalid role" });
     }
 
     const hashed = await bcrypt.hash(password, 10);
@@ -31,11 +34,12 @@ router.post("/register", async (req, res) => {
 
     res.status(201).json({ success: true, user: result.rows[0] });
   } catch (err) {
+    console.error("REGISTER ERROR:", err);
 
     if (err.code === "23505") {
       return res.status(400).json({ success: false, message: "Email already registered" });
     }
-    res.status(400).json({ success: false, message: err.message });
+    res.status(500).json({ success: false, message: err.message || err.code || "Server error" });
   }
 });
 
@@ -48,7 +52,6 @@ router.post("/login", async (req, res) => {
     const user = result.rows[0];
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
-
       return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
@@ -60,12 +63,12 @@ router.post("/login", async (req, res) => {
       user: { id: user.id, name: user.name, email: user.email, role: user.role },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error("LOGIN ERROR:", err);
+    res.status(500).json({ success: false, message: err.message || err.code || "Server error" });
   }
 });
 
 // LOGOUT
-
 router.post("/logout", (req, res) => {
   res.clearCookie("token", cookieOptions);
   res.status(200).json({ success: true, message: "Logged out" });

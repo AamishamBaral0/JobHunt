@@ -15,9 +15,10 @@ export default function Login() {
     setError("");
     setLoading(true);
 
+
     try {
       await loginUser(form);
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
     } finally {
@@ -30,6 +31,7 @@ export default function Login() {
   return (
     <div className="flex justify-center px-4 py-16">
       <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl shadow-md w-full max-w-md space-y-4">
+
         <h2 className="text-2xl font-bold text-center">Welcome back</h2>
 
         {error && <p className="bg-red-100 text-red-700 p-2 rounded text-sm">{error}</p>}
@@ -46,4 +48,5 @@ export default function Login() {
       </form>
     </div>
   );
+
 }
