@@ -5,6 +5,12 @@ const values = (j) => [j.title, j.company, j.location, j.salary, j.description];
 export const findAll = async () =>
   (await pool.query("SELECT * FROM jobs ORDER BY created_at DESC")).rows;
 
+export const findByCreator = async (userId) =>
+  (await pool.query(
+    "SELECT * FROM jobs WHERE created_by = $1 ORDER BY created_at DESC",
+    [userId]
+  )).rows;
+
 export const findById = async (id) =>
   (await pool.query("SELECT * FROM jobs WHERE id = $1", [id])).rows[0];
 
