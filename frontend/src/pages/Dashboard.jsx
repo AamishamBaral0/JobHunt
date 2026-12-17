@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { getMe } from "../api/auth";
+import DashboardLayout from "../components/DashboardLayout";
+import JobSeekerDashboard from "./Dashboard/JobSeekerDashboard";
+import EmployerDashboard from "./Dashboard/EmployerDashboard";
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
@@ -12,15 +15,17 @@ export default function Dashboard() {
       .catch(() => setFailed(true));
   }, []);
 
-  if (failed) return <Navigate to="/login" replace />;
-  if (!user) return <p>Loading...</p>;
 
+  if (failed) return <Navigate to="/login" replace />;
+  if (!user) return <p className="p-8 text-center text-slate-500">Loading...</p>;
 
   return (
-    <div style={{ padding: "2rem", textAlign: "center" }}>
-      <h1>Welcome, {user.name}</h1>
-      <p>Role: {user.role}</p>
-      <p>Account created: {new Date(user.created_at).toLocaleString()}</p>
-    </div>
+    <DashboardLayout user={user}>
+      {user.role === "employer" ? (
+        <EmployerDashboard user={user} />
+      ) : (
+        <JobSeekerDashboard user={user} />
+      )}
+    </DashboardLayout>
   );
 }

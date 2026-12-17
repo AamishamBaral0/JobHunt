@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../api/auth";
 
 export default function Login() {
   const navigate = useNavigate();
-  const location = useLocation();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -34,7 +33,7 @@ export default function Login() {
 
 
       localStorage.setItem("user", JSON.stringify(user));
-      navigate(location.state?.from?.pathname || "/dashboard", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
     } finally {

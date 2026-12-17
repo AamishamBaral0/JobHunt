@@ -41,6 +41,14 @@ export const getJobs = async (req, res, next) => {
   }
 };
 
+export const getMyJobs = async (req, res, next) => {
+  try {
+    res.json(await Job.findByCreator(req.user.id));
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getJob = async (req, res, next) => {
   try {
     const job = await loadJob(req, res, false);

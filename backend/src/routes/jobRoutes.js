@@ -1,10 +1,13 @@
 import express from "express";
 import { protect, authorize } from "../middleware/authMiddleware.js";
-import { getJobs, getJob, createJob, updateJob, deleteJob } from "../controllers/jobController.js";
+import {
+  getJobs, getMyJobs, getJob, createJob, updateJob, deleteJob,
+} from "../controllers/jobController.js";
 
 const router = express.Router();
 
 router.get("/", getJobs);
+router.get("/mine", protect, authorize("employer"), getMyJobs);
 router.get("/:id", getJob);
 router.post("/", protect, authorize("employer"), createJob);
 router.put("/:id", protect, authorize("employer", "admin"), updateJob);
