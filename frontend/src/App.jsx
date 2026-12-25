@@ -10,6 +10,7 @@ import Terms from "./pages/Terms";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminUsers from "./pages/AdminUsers";
 import NotFound from "./pages/NotFound";
 
 function PublicLayout() {
@@ -45,8 +46,9 @@ export default function App() {
       {/* Jobseeker / Employer Dashboard */}
       <Route path="/dashboard" element={<Dashboard />} />
 
-      {/* Sprint 5: Admin Dashboard */}
+      {/* Sprint 5: Admin Pages */}
       <Route path="/admin" element={<AdminDashboard />} />
+      <Route path="/admin/users" element={<AdminUsers />} />
     </Routes>
   );
 }
