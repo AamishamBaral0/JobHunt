@@ -1,14 +1,22 @@
 import "dotenv/config";
+
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import path from "path";
 import fs from "fs";
 
+// Routes
 import authRoutes from "./routes/authRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 
-import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
+// Error middleware
+import {
+  notFound,
+  errorHandler,
+} from "./middleware/errorMiddleware.js";
 
 const app = express();
 
@@ -27,15 +35,19 @@ app.use(cookieParser());
 // SPRINT 5: FILE UPLOAD CONFIGURATION
 const uploadDir = path.resolve("src/uploads");
 
-// Create uploads folder if it doesn't exist
+// Create uploads directory if it doesn't exist
 fs.mkdirSync(uploadDir, { recursive: true });
 
-// Make uploaded images accessible
+// Serve uploaded images
 app.use("/uploads", express.static(uploadDir));
 
 // API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/jobs", jobRoutes);
+app.use("/api/profile", profileRoutes);
+
+// SPRINT 5: ADMIN CRUD ROUTES
+app.use("/api/admin", adminRoutes);
 
 // Home Route
 app.get("/", (req, res) => {
