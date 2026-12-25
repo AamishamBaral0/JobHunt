@@ -11,6 +11,14 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
 
+  // Sprint 5: Edit profile states
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+  });
+
   useEffect(() => {
     async function loadProfile() {
       try {
@@ -25,6 +33,10 @@ export default function Profile() {
         }
 
         setUser(data.user);
+        setFormData({
+          name: data.user.name || "",
+          email: data.user.email || "",
+        });
       } catch (error) {
         setMessage(error.message);
       } finally {
@@ -80,15 +92,15 @@ export default function Profile() {
     setMessage("");
 
     try {
-      const formData = new FormData();
-      formData.append("profile_picture", selectedFile);
+      const uploadData = new FormData();
+      uploadData.append("profile_picture", selectedFile);
 
       const response = await fetch(
         `${API_URL}/api/auth/upload-profile-picture`,
         {
           method: "POST",
           credentials: "include",
-          body: formData,
+          body: uploadData,
         }
       );
 
@@ -98,7 +110,7 @@ export default function Profile() {
         throw new Error(data.message || "Upload failed");
       }
 
-      setUser(data.user);
+      setUser((previous) => ({ ...previous, ...data.user }));
       setSelectedFile(null);
       setMessage("Profile picture uploaded successfully!");
     } catch (error) {
@@ -106,6 +118,62 @@ export default function Profile() {
     } finally {
       setUploading(false);
     }
+  }
+
+  // Sprint 5: Update name and email
+  async function handleSaveProfile(event) {
+    event.preventDefault();
+
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+
+    if (!name || !email) {
+      setMessage("Name and email are required.");
+      return;
+    }
+
+    setSaving(true);
+    setMessage("");
+
+    try {
+      const response = await fetch(`${API_URL}/api/profile`, {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name, email }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to update profile");
+      }
+
+      setUser(data.user);
+      setFormData({
+        name: data.user.name,
+        email: data.user.email,
+      });
+
+      setEditing(false);
+      setMessage("Profile updated successfully!");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleCancel() {
+    setFormData({
+      name: user.name,
+      email: user.email,
+    });
+
+    setEditing(false);
+    setMessage("");
   }
 
   if (loading) {
@@ -155,20 +223,88 @@ export default function Profile() {
           <div className="profile-details">
             <h3>Personal Information</h3>
 
-            <div className="profile-field">
-              <label>Full Name</label>
-              <p>{user.name}</p>
-            </div>
+            {!editing ? (
+              <>
+                <div className="profile-field">
+                  <label>Full Name</label>
+                  <p>{user.name}</p>
+                </div>
 
-            <div className="profile-field">
-              <label>Email Address</label>
-              <p>{user.email}</p>
-            </div>
+                <div className="profile-field">
+                  <label>Email Address</label>
+                  <p>{user.email}</p>
+                </div>
 
-            <div className="profile-field">
-              <label>Account Type</label>
-              <p>{user.role}</p>
-            </div>
+                <div className="profile-field">
+                  <label>Account Type</label>
+                  <p>{user.role}</p>
+                </div>
+
+                <button
+                  type="button"
+                  className="profile-upload-button"
+                  onClick={() => {
+                    setEditing(true);
+                    setMessage("");
+                  }}
+                >
+                  Edit Profile
+                </button>
+              </>
+            ) : (
+              <form onSubmit={handleSaveProfile}>
+                <div className="profile-field">
+                  <label htmlFor="profile-name">Full Name</label>
+                  <input
+                    id="profile-name"
+                    type="text"
+                    value={formData.name}
+                    onChange={(event) =>
+                      setFormData({
+                        ...formData,
+                        name: event.target.value,
+                      })
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="profile-field">
+                  <label htmlFor="profile-email">Email Address</label>
+                  <input
+                    id="profile-email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(event) =>
+                      setFormData({
+                        ...formData,
+                        email: event.target.value,
+                      })
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="profile-edit-actions">
+                  <button
+                    type="submit"
+                    className="profile-upload-button"
+                    disabled={saving}
+                  >
+                    {saving ? "Saving..." : "Save Changes"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="profile-cancel-button"
+                    onClick={handleCancel}
+                    disabled={saving}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
 
             <form onSubmit={handleUpload} className="profile-upload-form">
               <h3>Profile Picture</h3>
@@ -190,13 +326,13 @@ export default function Profile() {
               >
                 {uploading ? "Uploading..." : "Upload Picture"}
               </button>
-
-              {message && (
-                <p className="profile-message" role="status">
-                  {message}
-                </p>
-              )}
             </form>
+
+            {message && (
+              <p className="profile-message" role="status">
+                {message}
+              </p>
+            )}
           </div>
         </section>
       </div>
