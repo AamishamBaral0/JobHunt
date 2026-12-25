@@ -9,6 +9,7 @@ import Register from "./pages/Register";
 import Terms from "./pages/Terms";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
 function PublicLayout() {
@@ -28,21 +29,24 @@ function PublicLayout() {
 export default function App() {
   return (
     <Routes>
-      {/* Public layout */}
+      {/* Public pages */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/terms" element={<Terms />} />
 
-        {/* Sprint 5: Profile page */}
+        {/* User Profile */}
         <Route path="/profile" element={<Profile />} />
 
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      {/* Dashboard has its own sidebar layout */}
+      {/* Jobseeker / Employer Dashboard */}
       <Route path="/dashboard" element={<Dashboard />} />
+
+      {/* Sprint 5: Admin Dashboard */}
+      <Route path="/admin" element={<AdminDashboard />} />
     </Routes>
   );
 }
