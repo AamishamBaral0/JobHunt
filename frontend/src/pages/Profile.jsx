@@ -5,19 +5,26 @@ const API_URL = "http://localhost:8000";
 
 export default function Profile() {
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  // Profile picture
   const [selectedFile, setSelectedFile] = useState(null);
   const [preview, setPreview] = useState("");
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
 
-  // Sprint 5: Edit profile states
+  // Edit profile
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
   });
+
+  // CV upload
+  const [selectedCV, setSelectedCV] = useState(null);
+  const [uploadingCV, setUploadingCV] = useState(false);
 
   useEffect(() => {
     async function loadProfile() {
@@ -37,8 +44,8 @@ export default function Profile() {
           name: data.user.name || "",
           email: data.user.email || "",
         });
-      } catch (error) {
-        setMessage(error.message);
+      } catch (err) {
+        setError(err.message);
       } finally {
         setLoading(false);
       }
@@ -53,10 +60,10 @@ export default function Profile() {
       return;
     }
 
-    const objectUrl = URL.createObjectURL(selectedFile);
-    setPreview(objectUrl);
+    const url = URL.createObjectURL(selectedFile);
+    setPreview(url);
 
-    return () => URL.revokeObjectURL(objectUrl);
+    return () => URL.revokeObjectURL(url);
   }, [selectedFile]);
 
   function handleFileChange(event) {
@@ -65,30 +72,29 @@ export default function Profile() {
     if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setMessage("Please select a JPG, PNG, or WEBP image.");
+      setError("Only JPG, PNG, and WEBP images are allowed.");
       setSelectedFile(null);
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      setMessage("Image must be smaller than 2 MB.");
+      setError("Profile picture must be smaller than 2 MB.");
       setSelectedFile(null);
       return;
     }
 
     setSelectedFile(file);
+    setError("");
     setMessage("");
   }
 
   async function handleUpload(event) {
     event.preventDefault();
 
-    if (!selectedFile) {
-      setMessage("Please select a profile picture.");
-      return;
-    }
+    if (!selectedFile) return;
 
     setUploading(true);
+    setError("");
     setMessage("");
 
     try {
@@ -107,20 +113,23 @@ export default function Profile() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Upload failed");
+        throw new Error(data.message || "Image upload failed");
       }
 
-      setUser((previous) => ({ ...previous, ...data.user }));
+      setUser((previous) => ({
+        ...previous,
+        ...data.user,
+      }));
+
       setSelectedFile(null);
       setMessage("Profile picture uploaded successfully!");
-    } catch (error) {
-      setMessage(error.message);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setUploading(false);
     }
   }
 
-  // Sprint 5: Update name and email
   async function handleSaveProfile(event) {
     event.preventDefault();
 
@@ -128,11 +137,12 @@ export default function Profile() {
     const email = formData.email.trim();
 
     if (!name || !email) {
-      setMessage("Name and email are required.");
+      setError("Name and email are required.");
       return;
     }
 
     setSaving(true);
+    setError("");
     setMessage("");
 
     try {
@@ -151,7 +161,11 @@ export default function Profile() {
         throw new Error(data.message || "Failed to update profile");
       }
 
-      setUser(data.user);
+      setUser((previous) => ({
+        ...previous,
+        ...data.user,
+      }));
+
       setFormData({
         name: data.user.name,
         email: data.user.email,
@@ -159,8 +173,8 @@ export default function Profile() {
 
       setEditing(false);
       setMessage("Profile updated successfully!");
-    } catch (error) {
-      setMessage(error.message);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setSaving(false);
     }
@@ -173,7 +187,94 @@ export default function Profile() {
     });
 
     setEditing(false);
+    setError("");
+  }
+
+  function handleCVChange(event) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (file.type !== "application/pdf") {
+      setError("Only PDF CV files are allowed.");
+      setSelectedCV(null);
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("CV must be smaller than 5 MB.");
+      setSelectedCV(null);
+      return;
+    }
+
+    setSelectedCV(file);
+    setError("");
     setMessage("");
+  }
+
+  async function handleCVUpload(event) {
+    event.preventDefault();
+
+    if (!selectedCV) {
+      setError("Please select a PDF CV.");
+      return;
+    }
+
+    setUploadingCV(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const uploadData = new FormData();
+      uploadData.append("cv_file", selectedCV);
+
+      const response = await fetch(`${API_URL}/api/auth/upload-cv`, {
+        method: "POST",
+        credentials: "include",
+        body: uploadData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "CV upload failed");
+      }
+
+      setUser((previous) => ({
+        ...previous,
+        ...data.user,
+      }));
+
+      setSelectedCV(null);
+      setMessage("CV uploaded successfully!");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploadingCV(false);
+    }
+  }
+
+  async function handleViewCV() {
+    setError("");
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/my-cv`, {
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to open CV");
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+
+      window.open(url, "_blank", "noopener,noreferrer");
+
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   if (loading) {
@@ -184,7 +285,7 @@ export default function Profile() {
     return (
       <main className="profile-status">
         <h2>Unable to load profile</h2>
-        <p>{message || "Please log in to view your profile."}</p>
+        <p>{error || "Please log in to view your profile."}</p>
       </main>
     );
   }
@@ -199,7 +300,7 @@ export default function Profile() {
         <div className="profile-heading">
           <span className="profile-label">JOBHUNT / MY ACCOUNT</span>
           <h1>My Profile</h1>
-          <p>Manage your personal information and profile picture.</p>
+          <p>Manage your personal information and uploaded documents.</p>
         </div>
 
         <section className="profile-card">
@@ -243,10 +344,7 @@ export default function Profile() {
                 <button
                   type="button"
                   className="profile-upload-button"
-                  onClick={() => {
-                    setEditing(true);
-                    setMessage("");
-                  }}
+                  onClick={() => setEditing(true)}
                 >
                   Edit Profile
                 </button>
@@ -298,7 +396,6 @@ export default function Profile() {
                     type="button"
                     className="profile-cancel-button"
                     onClick={handleCancel}
-                    disabled={saving}
                   >
                     Cancel
                   </button>
@@ -327,6 +424,48 @@ export default function Profile() {
                 {uploading ? "Uploading..." : "Upload Picture"}
               </button>
             </form>
+
+            {user.role === "jobseeker" && (
+              <form onSubmit={handleCVUpload} className="profile-upload-form">
+                <h3>My CV / Resume</h3>
+
+                <p className="upload-hint">
+                  Upload your CV in PDF format. Maximum size: 5 MB.
+                </p>
+
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  onChange={handleCVChange}
+                />
+
+                <div className="profile-edit-actions">
+                  <button
+                    type="submit"
+                    disabled={uploadingCV || !selectedCV}
+                    className="profile-upload-button"
+                  >
+                    {uploadingCV ? "Uploading..." : "Upload CV"}
+                  </button>
+
+                  {user.cv_file && (
+                    <button
+                      type="button"
+                      onClick={handleViewCV}
+                      className="profile-cancel-button"
+                    >
+                      View My CV
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+
+            {error && (
+              <p className="profile-message" role="alert">
+                {error}
+              </p>
+            )}
 
             {message && (
               <p className="profile-message" role="status">
