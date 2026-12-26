@@ -14,6 +14,8 @@ import {
   CalendarDays,
   Users,
   Building2,
+  Menu,
+  X,
 } from "lucide-react";
 
 import { logoutUser } from "../api/auth";
@@ -42,9 +44,9 @@ const MENUS = {
 };
 
 const linkClass = ({ isActive }) =>
-  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${
+  `flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition ${
     isActive
-      ? "bg-blue-50 text-blue-700 font-medium"
+      ? "bg-blue-50 font-semibold text-blue-700"
       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
   }`;
 
@@ -81,6 +83,7 @@ export default function DashboardLayout({ user, children }) {
   const navigate = useNavigate();
 
   const [currentUser, setCurrentUser] = useState(user);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
@@ -132,22 +135,74 @@ export default function DashboardLayout({ user, children }) {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 lg:flex">
-      <aside className="flex w-full flex-col border-b border-slate-200 bg-white lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r">
-        <NavLink
-          to="/dashboard"
-          className="border-b border-slate-100 px-6 py-5 text-xl font-bold text-blue-700"
-        >
-          JobHunt
-        </NavLink>
+  const closeMobileMenu = () => setMobileMenuOpen(false);
 
-        <nav aria-label="Dashboard" className="flex-1 space-y-1 p-4">
+  return (
+    <div className="min-h-screen w-full bg-slate-50 lg:flex">
+      {/* MOBILE HEADER */}
+      <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="Open dashboard menu"
+          aria-expanded={mobileMenuOpen}
+          className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700"
+        >
+          <Menu size={22} />
+        </button>
+
+        <span className="text-xl font-extrabold text-blue-600">
+          JobHunt
+        </span>
+
+        <ProfileAvatar user={currentUser} />
+      </header>
+
+      {/* MOBILE BACKDROP */}
+      {mobileMenuOpen && (
+        <button
+          type="button"
+          aria-label="Close dashboard menu"
+          onClick={closeMobileMenu}
+          className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden"
+        />
+      )}
+
+      {/* SIDEBAR */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(85vw,300px)] flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:translate-x-0 lg:shadow-none ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-5">
+          <NavLink
+            to="/dashboard"
+            onClick={closeMobileMenu}
+            className="text-xl font-extrabold text-blue-700"
+          >
+            JobHunt
+          </NavLink>
+
+          <button
+            type="button"
+            onClick={closeMobileMenu}
+            aria-label="Close dashboard menu"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
+          >
+            <X size={22} />
+          </button>
+        </div>
+
+        <nav
+          aria-label="Dashboard navigation"
+          className="min-h-0 flex-1 space-y-1 overflow-y-auto p-4"
+        >
           {menu.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === "/dashboard"}
+              onClick={closeMobileMenu}
               className={linkClass}
             >
               <Icon size={18} aria-hidden="true" />
@@ -161,8 +216,8 @@ export default function DashboardLayout({ user, children }) {
             <ProfileAvatar user={currentUser} />
 
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-slate-900">
-                {currentUser?.name}
+              <p className="truncate text-sm font-semibold text-slate-900">
+                {currentUser?.name || "User"}
               </p>
 
               <p className="truncate text-xs capitalize text-slate-500">
@@ -174,7 +229,7 @@ export default function DashboardLayout({ user, children }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700"
           >
             <LogOut size={18} aria-hidden="true" />
             Log out
@@ -182,13 +237,15 @@ export default function DashboardLayout({ user, children }) {
         </div>
       </aside>
 
+      {/* MAIN CONTENT */}
       <div className="min-w-0 flex-1">
-        <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-6">
+        {/* DESKTOP HEADER */}
+        <header className="hidden h-16 items-center justify-between border-b border-slate-200 bg-white px-6 lg:flex">
           <h1 className="text-lg font-semibold text-slate-900">
             Dashboard
           </h1>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <Bell
               size={20}
               className="text-slate-500"
@@ -199,7 +256,7 @@ export default function DashboardLayout({ user, children }) {
           </div>
         </header>
 
-        <main className="space-y-6 p-4 sm:p-6 lg:p-8">
+        <main className="w-full min-w-0 space-y-6 p-4 sm:p-6 lg:p-8">
           {logoutError && (
             <p
               role="alert"
