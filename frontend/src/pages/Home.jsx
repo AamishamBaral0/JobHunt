@@ -1,3 +1,5 @@
+import heroImage from "../assets/hero.jpeg";
+import Gallery from "../components/Gallery";
 import { Link } from "react-router-dom";
 import {
   Search,
@@ -44,14 +46,12 @@ export default function Home() {
 
             <h1 className="text-4xl font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl xl:text-7xl">
               Find work that
-              <span className="block text-blue-600">
-                moves you forward.
-              </span>
+              <span className="block text-blue-600">moves you forward.</span>
             </h1>
 
             <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg lg:mx-0">
-              Discover opportunities, connect with employers, and
-              take the next step in your career with JobHunt.
+              Discover opportunities, connect with employers, and take the next
+              step in your career with JobHunt.
             </p>
 
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
@@ -86,60 +86,21 @@ export default function Home() {
 
           {/* RIGHT VISUAL */}
           <div className="relative mx-auto w-full max-w-xl">
-            <div className="rounded-[28px] bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-700 p-5 shadow-xl shadow-blue-100 sm:p-8">
-              <div className="rounded-2xl bg-white p-5 shadow-lg sm:p-7">
-                <div className="mb-6 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
-                      JobHunt
-                    </p>
-                    <h2 className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
-                      Your next opportunity
-                    </h2>
-                  </div>
-
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                    <BriefcaseBusiness size={25} />
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {[
-                    {
-                      title: "Discover",
-                      detail: "Explore jobs that fit your interests.",
-                      icon: Search,
-                    },
-                    {
-                      title: "Connect",
-                      detail: "Find employers looking for talent.",
-                      icon: BriefcaseBusiness,
-                    },
-                    {
-                      title: "Grow",
-                      detail: "Take the next step in your career.",
-                      icon: FileCheck2,
-                    },
-                  ].map(({ title, detail, icon: Icon }) => (
-                    <div
-                      key={title}
-                      className="flex items-start gap-4 rounded-xl border border-slate-100 bg-slate-50 p-4"
-                    >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-blue-600 shadow-sm">
-                        <Icon size={20} />
-                      </div>
-
-                      <div>
-                        <h3 className="font-semibold text-slate-900">
-                          {title}
-                        </h3>
-                        <p className="mt-1 text-sm leading-5 text-slate-500">
-                          {detail}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            <img
+              src={heroImage}
+              alt="Professionals working together in an office"
+              fetchPriority="high"
+              className="aspect-4/3 w-full rounded-[28px] object-cover shadow-xl shadow-blue-100"
+            />
+            <div className="absolute bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white/95 p-4 shadow-lg">
+              <BriefcaseBusiness size={24} className="text-blue-600" />
+              <div>
+                <p className="font-semibold text-slate-900">
+                  Your next opportunity
+                </p>
+                <p className="text-sm text-slate-500">
+                  Discover, connect and grow
+                </p>
               </div>
             </div>
           </div>
@@ -159,8 +120,8 @@ export default function Home() {
             </h2>
 
             <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">
-              Whether you're searching for your next role or hiring
-              new talent, JobHunt makes the process easier.
+              Whether you're searching for your next role or hiring new talent,
+              JobHunt makes the process easier.
             </p>
           </div>
 
@@ -180,18 +141,16 @@ export default function Home() {
                   </span>
                 </div>
 
-                <h3 className="text-xl font-bold text-slate-900">
-                  {title}
-                </h3>
+                <h3 className="text-xl font-bold text-slate-900">{title}</h3>
 
-                <p className="mt-3 leading-7 text-slate-600">
-                  {text}
-                </p>
+                <p className="mt-3 leading-7 text-slate-600">{text}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
+
+      <Gallery />
 
       {/* FINAL CTA */}
       <section className="px-5 pb-16 sm:px-8 lg:px-14">
