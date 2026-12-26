@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Users,
+  BriefcaseBusiness,
+  UserRound,
+  ArrowRight,
+  ShieldCheck,
+  RefreshCw,
+} from "lucide-react";
 
 const API_URL = "http://localhost:8000";
 
@@ -7,13 +15,16 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
 
   const [users, setUsers] = useState([]);
+  const [admin, setAdmin] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    async function loadUsers() {
+    let active = true;
+
+    async function loadDashboard() {
       try {
-        // Verify that the logged-in user is an admin
+        // Verify admin authentication
         const authResponse = await fetch(`${API_URL}/api/auth/me`, {
           credentials: "include",
         });
@@ -30,7 +41,11 @@ export default function AdminDashboard() {
           return;
         }
 
-        // Fetch all registered users
+        if (active) {
+          setAdmin(authData.user);
+        }
+
+        // Load registered users
         const response = await fetch(`${API_URL}/api/admin/users`, {
           credentials: "include",
         });
@@ -38,105 +53,166 @@ export default function AdminDashboard() {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.message || "Failed to fetch users");
+          throw new Error(data.message || "Failed to load users");
         }
 
-        setUsers(data.users || []);
+        if (active) {
+          setUsers(data.users || []);
+        }
       } catch (err) {
-        setError(err.message);
+        if (active) {
+          setError(err.message);
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
-    loadUsers();
+    loadDashboard();
+
+    return () => {
+      active = false;
+    };
   }, [navigate]);
 
-  const totalUsers = users.length;
-  const totalJobseekers = users.filter(
+  const jobseekers = users.filter(
     (user) => user.role === "jobseeker"
   ).length;
-  const totalEmployers = users.filter(
+
+  const employers = users.filter(
     (user) => user.role === "employer"
   ).length;
 
+  const stats = [
+    {
+      label: "Total Accounts",
+      value: users.length,
+      icon: Users,
+      color: "bg-blue-50 text-blue-700",
+    },
+    {
+      label: "Jobseekers",
+      value: jobseekers,
+      icon: UserRound,
+      color: "bg-indigo-50 text-indigo-700",
+    },
+    {
+      label: "Employers",
+      value: employers,
+      icon: BriefcaseBusiness,
+      color: "bg-emerald-50 text-emerald-700",
+    },
+  ];
+
   if (loading) {
-    return <p className="p-8">Loading admin dashboard...</p>;
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center gap-3 text-slate-500">
+        <RefreshCw size={20} className="animate-spin" />
+        Loading admin dashboard...
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 lg:p-10">
-      <div className="mx-auto w-full max-w-7xl">
-        <div className="mb-8">
-          <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-            JobHunt Administration
-          </p>
+    <main className="min-h-screen w-full bg-[#f7f9fc] px-4 py-6 sm:px-8 sm:py-10 lg:px-12">
+      <div className="mx-auto w-full max-w-[1600px]">
+        {/* HEADER */}
+        <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700 sm:text-sm">
+              <ShieldCheck size={16} />
+              JobHunt Administration
+            </div>
 
-          <h1 className="mt-2 text-3xl font-bold text-slate-900">
-            Admin Dashboard
-          </h1>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+              Admin Dashboard
+            </h1>
 
-          <p className="mt-2 text-slate-500">
-            Manage your JobHunt platform and registered users.
-          </p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+              Welcome back, {admin?.name || "Administrator"}.
+              Manage your platform and registered users in one place.
+            </p>
+          </div>
+
+          <Link
+            to="/admin/users"
+            className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 sm:self-auto"
+          >
+            Manage Users
+            <ArrowRight size={18} />
+          </Link>
         </div>
 
+        {/* ERROR MESSAGE */}
         {error && (
-          <p className="mb-6 rounded-lg bg-red-50 p-4 text-red-700">
+          <p
+            role="alert"
+            className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
             {error}
           </p>
         )}
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-6">
-            <p className="text-sm text-slate-500">Total Users</p>
-            <h2 className="mt-3 text-4xl font-bold text-slate-900">
-              {totalUsers}
-            </h2>
-          </div>
+        {/* STATISTICS */}
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {stats.map(({ label, value, icon: Icon, color }) => (
+            <article
+              key={label}
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-slate-500">
+                    {label}
+                  </p>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-6">
-            <p className="text-sm text-slate-500">Jobseekers</p>
-            <h2 className="mt-3 text-4xl font-bold text-blue-700">
-              {totalJobseekers}
-            </h2>
-          </div>
+                  <h2 className="mt-4 text-4xl font-extrabold text-slate-900 sm:text-5xl">
+                    {value}
+                  </h2>
+                </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-6">
-            <p className="text-sm text-slate-500">Employers</p>
-            <h2 className="mt-3 text-4xl font-bold text-emerald-700">
-              {totalEmployers}
-            </h2>
-          </div>
-        </div>
+                <div
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${color}`}
+                >
+                  <Icon size={24} />
+                </div>
+              </div>
+            </article>
+          ))}
+        </section>
 
-        <section className="mt-8 rounded-xl border border-slate-200 bg-white p-6">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        {/* USERS TABLE */}
+        <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
             <div>
               <h2 className="text-xl font-bold text-slate-900">
                 Registered Users
               </h2>
+
               <p className="mt-1 text-sm text-slate-500">
-                View accounts registered on JobHunt.
+                View accounts currently registered on JobHunt.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate("/admin/users")}
-              className="rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700"
+            <Link
+              to="/admin/users"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-700"
             >
-              Manage Users
-            </button>
+              View All Users
+              <ArrowRight size={16} />
+            </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] text-left">
-              <thead>
-                <tr className="border-b border-slate-200 text-sm text-slate-500">
-                  <th className="py-3">Name</th>
-                  <th className="py-3">Email</th>
-                  <th className="py-3">Role</th>
+          {/* DESKTOP TABLE */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-left">
+              <thead className="bg-slate-50">
+                <tr className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-6 py-4">Name</th>
+                  <th className="px-6 py-4">Email</th>
+                  <th className="px-6 py-4">Role</th>
                 </tr>
               </thead>
 
@@ -144,32 +220,61 @@ export default function AdminDashboard() {
                 {users.map((user) => (
                   <tr
                     key={user.id}
-                    className="border-b border-slate-100"
+                    className="border-t border-slate-100 transition hover:bg-slate-50"
                   >
-                    <td className="py-4 font-medium text-slate-900">
+                    <td className="px-6 py-4 font-semibold text-slate-900">
                       {user.name}
                     </td>
 
-                    <td className="py-4 text-slate-600">
+                    <td className="break-all px-6 py-4 text-sm text-slate-600">
                       {user.email}
                     </td>
 
-                    <td className="py-4 capitalize text-slate-600">
-                      {user.role}
+                    <td className="px-6 py-4">
+                      <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-700">
+                        {user.role}
+                      </span>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-
-            {users.length === 0 && !error && (
-              <p className="py-6 text-center text-slate-500">
-                No registered users found.
-              </p>
-            )}
           </div>
+
+          {/* MOBILE USER CARDS */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {users.map((user) => (
+              <article key={user.id} className="p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 font-bold text-blue-700">
+                    {user.name?.charAt(0).toUpperCase() || "U"}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-words font-semibold text-slate-900">
+                      {user.name}
+                    </h3>
+
+                    <p className="mt-1 break-all text-sm text-slate-500">
+                      {user.email}
+                    </p>
+
+                    <span className="mt-3 inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-700">
+                      {user.role}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {users.length === 0 && !error && (
+            <p className="py-10 text-center text-sm text-slate-500">
+              No registered users found.
+            </p>
+          )}
         </section>
       </div>
-    </div>
+    </main>
   );
 }
