@@ -1,5 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  Users,
+  UserPlus,
+  Pencil,
+  Trash2,
+  Search,
+  ArrowLeft,
+  ShieldCheck,
+  RefreshCw,
+} from "lucide-react";
 
 const API_URL = "http://localhost:8000";
 
@@ -19,12 +29,12 @@ export default function AdminUsers() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function loadUsers() {
+  const loadUsers = useCallback(async () => {
     setLoading(true);
-    setError("");
 
     try {
       const response = await fetch(`${API_URL}/api/admin/users`, {
@@ -47,26 +57,28 @@ export default function AdminUsers() {
         throw new Error(data.message || "Failed to load users");
       }
 
-      setUsers(data.users || []);
+      setUsers(Array.isArray(data.users) ? data.users : []);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }
+  }, [navigate]);
 
   useEffect(() => {
     loadUsers();
-  }, []);
+  }, [loadUsers]);
 
   function handleChange(event) {
-    setForm({
-      ...form,
+    setForm((previous) => ({
+      ...previous,
       [event.target.name]: event.target.value,
-    });
+    }));
   }
 
   function startEdit(user) {
+    if (user.role === "admin") return;
+
     setEditingId(user.id);
     setForm({
       name: user.name,
@@ -77,6 +89,7 @@ export default function AdminUsers() {
 
     setError("");
     setMessage("");
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -88,6 +101,25 @@ export default function AdminUsers() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    const name = form.name.trim();
+    const email = form.email.trim().toLowerCase();
+
+    if (name.length < 2) {
+      setError("Please enter a valid name.");
+      return;
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    if (editingId === null && form.password.length < 8) {
+      setError("Password must contain at least 8 characters.");
+      return;
+    }
+
     setSaving(true);
     setError("");
     setMessage("");
@@ -100,8 +132,8 @@ export default function AdminUsers() {
         : `${API_URL}/api/admin/users`;
 
       const payload = {
-        name: form.name.trim(),
-        email: form.email.trim(),
+        name,
+        email,
         role: form.role,
       };
 
@@ -148,11 +180,12 @@ export default function AdminUsers() {
     }
 
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${user.name}? This action cannot be undone.`
+      `Delete ${user.name}? This action cannot be undone.`
     );
 
     if (!confirmed) return;
 
+    setDeletingId(user.id);
     setError("");
     setMessage("");
 
@@ -175,67 +208,133 @@ export default function AdminUsers() {
       await loadUsers();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setDeletingId(null);
     }
   }
 
   const filteredUsers = users.filter((user) => {
-    const query = search.toLowerCase();
+    const query = search.trim().toLowerCase();
 
     return (
       user.name.toLowerCase().includes(query) ||
-      user.email.toLowerCase().includes(query)
+      user.email.toLowerCase().includes(query) ||
+      user.role.toLowerCase().includes(query)
     );
   });
 
-  return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-10">
-      <div className="mx-auto w-full max-w-7xl">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-              JobHunt Administration
-            </p>
+  function UserActions({ user }) {
+    if (user.role === "admin") {
+      return (
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400">
+          <ShieldCheck size={15} />
+          Protected
+        </span>
+      );
+    }
 
-            <h1 className="mt-2 text-3xl font-bold text-slate-900">
+    return (
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => startEdit(user)}
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+        >
+          <Pencil size={15} />
+          Edit
+        </button>
+
+        <button
+          type="button"
+          disabled={deletingId === user.id}
+          onClick={() => handleDelete(user)}
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+        >
+          <Trash2 size={15} />
+          {deletingId === user.id ? "Deleting..." : "Delete"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <main className="min-h-screen w-full bg-[#f7f9fc] px-4 py-6 sm:px-8 sm:py-10 lg:px-12">
+      <div className="mx-auto w-full max-w-[1600px]">
+        {/* PAGE HEADER */}
+        <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700 sm:text-sm">
+              <Users size={16} />
+              JobHunt Administration
+            </div>
+
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
               User Management
             </h1>
 
-            <p className="mt-2 text-slate-500">
-              Create, view, update, and manage JobHunt users.
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+              Create accounts, update user information, and manage
+              registered JobHunt users.
             </p>
           </div>
 
           <Link
             to="/admin"
-            className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:self-auto"
           >
+            <ArrowLeft size={17} />
             Back to Dashboard
           </Link>
         </div>
 
+        {/* MESSAGES */}
         {error && (
-          <p role="alert" className="mb-5 rounded-lg bg-red-50 p-4 text-red-700">
+          <p
+            role="alert"
+            className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          >
             {error}
           </p>
         )}
 
         {message && (
-          <p role="status" className="mb-5 rounded-lg bg-green-50 p-4 text-green-700">
+          <p
+            role="status"
+            className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700"
+          >
             {message}
           </p>
         )}
 
-        <section className="mb-8 rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="mb-5 text-xl font-bold text-slate-900">
-            {editingId !== null ? "Edit User" : "Create New User"}
-          </h2>
+        {/* CREATE / EDIT FORM */}
+        <section className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="mb-6 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <UserPlus size={22} />
+            </div>
+
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">
+                {editingId !== null ? "Edit User" : "Create New User"}
+              </h2>
+
+              <p className="mt-1 text-sm text-slate-500">
+                {editingId !== null
+                  ? "Update the selected user's information."
+                  : "Add a new jobseeker or employer account."}
+              </p>
+            </div>
+          </div>
 
           <form
             onSubmit={handleSubmit}
-            className="grid gap-4 md:grid-cols-2"
+            className="grid gap-5 md:grid-cols-2"
           >
             <div>
-              <label htmlFor="admin-name" className="mb-2 block text-sm font-medium">
+              <label
+                htmlFor="admin-name"
+                className="mb-2 block text-sm font-semibold text-slate-700"
+              >
                 Full Name
               </label>
 
@@ -246,12 +345,15 @@ export default function AdminUsers() {
                 value={form.name}
                 onChange={handleChange}
                 required
-                className="w-full rounded-lg border border-slate-300 px-4 py-3"
+                className="w-full min-w-0 rounded-xl border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label htmlFor="admin-email" className="mb-2 block text-sm font-medium">
+              <label
+                htmlFor="admin-email"
+                className="mb-2 block text-sm font-semibold text-slate-700"
+              >
                 Email Address
               </label>
 
@@ -262,13 +364,16 @@ export default function AdminUsers() {
                 value={form.email}
                 onChange={handleChange}
                 required
-                className="w-full rounded-lg border border-slate-300 px-4 py-3"
+                className="w-full min-w-0 rounded-xl border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
-            {!editingId && (
+            {editingId === null && (
               <div>
-                <label htmlFor="admin-password" className="mb-2 block text-sm font-medium">
+                <label
+                  htmlFor="admin-password"
+                  className="mb-2 block text-sm font-semibold text-slate-700"
+                >
                   Password
                 </label>
 
@@ -276,18 +381,22 @@ export default function AdminUsers() {
                   id="admin-password"
                   name="password"
                   type="password"
+                  autoComplete="new-password"
                   value={form.password}
                   onChange={handleChange}
                   minLength={8}
                   required
-                  className="w-full rounded-lg border border-slate-300 px-4 py-3"
+                  className="w-full min-w-0 rounded-xl border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
                 />
               </div>
             )}
 
             <div>
-              <label htmlFor="admin-role" className="mb-2 block text-sm font-medium">
-                User Role
+              <label
+                htmlFor="admin-role"
+                className="mb-2 block text-sm font-semibold text-slate-700"
+              >
+                Account Type
               </label>
 
               <select
@@ -295,31 +404,37 @@ export default function AdminUsers() {
                 name="role"
                 value={form.role}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 px-4 py-3"
+                className="w-full min-w-0 rounded-xl border border-slate-300 px-4 py-3 text-base focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
               >
                 <option value="jobseeker">Jobseeker</option>
                 <option value="employer">Employer</option>
               </select>
             </div>
 
-            <div className="flex flex-wrap items-end gap-3 md:col-span-2">
+            <div className="flex flex-wrap items-center gap-3 md:col-span-2">
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-lg bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
               >
-                {saving
-                  ? "Saving..."
-                  : editingId !== null
-                  ? "Update User"
-                  : "Create User"}
+                {saving ? (
+                  <>
+                    <RefreshCw size={17} className="animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <UserPlus size={17} />
+                    {editingId !== null ? "Update User" : "Create User"}
+                  </>
+                )}
               </button>
 
               {editingId !== null && (
                 <button
                   type="button"
                   onClick={cancelEdit}
-                  className="rounded-lg bg-slate-200 px-6 py-3 font-medium text-slate-700 hover:bg-slate-300"
+                  className="min-h-12 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
@@ -328,95 +443,121 @@ export default function AdminUsers() {
           </form>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-6">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        {/* REGISTERED USERS */}
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-col gap-5 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
             <div>
               <h2 className="text-xl font-bold text-slate-900">
                 Registered Users
               </h2>
 
               <p className="mt-1 text-sm text-slate-500">
-                {users.length} accounts registered
+                {users.length} total accounts
               </p>
             </div>
 
-            <input
-              type="search"
-              aria-label="Search users"
-              placeholder="Search name or email..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 sm:w-72"
-            />
+            <div className="relative w-full sm:max-w-xs">
+              <Search
+                size={18}
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
+              <input
+                type="search"
+                aria-label="Search users"
+                placeholder="Search users..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="w-full rounded-xl border border-slate-300 py-3 pl-11 pr-4 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
           </div>
 
           {loading ? (
-            <p className="py-8 text-center text-slate-500">
+            <div className="flex items-center justify-center gap-3 py-12 text-sm text-slate-500">
+              <RefreshCw size={18} className="animate-spin" />
               Loading users...
-            </p>
+            </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[650px] text-left">
-                <thead>
-                  <tr className="border-b border-slate-200 text-sm text-slate-500">
-                    <th className="py-3 pr-4">Name</th>
-                    <th className="py-3 pr-4">Email</th>
-                    <th className="py-3 pr-4">Role</th>
-                    <th className="py-3">Actions</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filteredUsers.map((user) => (
-                    <tr key={user.id} className="border-b border-slate-100">
-                      <td className="py-4 pr-4 font-medium text-slate-900">
-                        {user.name}
-                      </td>
-
-                      <td className="py-4 pr-4 text-slate-600">
-                        {user.email}
-                      </td>
-
-                      <td className="py-4 pr-4 capitalize text-slate-600">
-                        {user.role}
-                      </td>
-
-                      <td className="py-4">
-                        {user.role !== "admin" ? (
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => startEdit(user)}
-                              className="rounded-lg bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
-                            >
-                              Edit
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(user)}
-                              className="rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-sm text-slate-400">
-                            Protected
-                          </span>
-                        )}
-                      </td>
+            <>
+              {/* DESKTOP TABLE */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full text-left">
+                  <thead className="bg-slate-50">
+                    <tr className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="px-6 py-4">Name</th>
+                      <th className="px-6 py-4">Email</th>
+                      <th className="px-6 py-4">Role</th>
+                      <th className="px-6 py-4">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+
+                  <tbody>
+                    {filteredUsers.map((user) => (
+                      <tr
+                        key={user.id}
+                        className="border-t border-slate-100 hover:bg-slate-50"
+                      >
+                        <td className="px-6 py-4 font-semibold text-slate-900">
+                          {user.name}
+                        </td>
+
+                        <td className="break-all px-6 py-4 text-sm text-slate-600">
+                          {user.email}
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-700">
+                            {user.role}
+                          </span>
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <UserActions user={user} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* MOBILE CARDS */}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {filteredUsers.map((user) => (
+                  <article key={user.id} className="p-5">
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 font-bold text-blue-700">
+                        {user.name?.charAt(0).toUpperCase() || "U"}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <h3 className="break-words font-semibold text-slate-900">
+                          {user.name}
+                        </h3>
+
+                        <p className="mt-1 break-all text-sm text-slate-500">
+                          {user.email}
+                        </p>
+
+                        <span className="mt-3 inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold capitalize text-blue-700">
+                          {user.role}
+                        </span>
+
+                        <div className="mt-4">
+                          <UserActions user={user} />
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
 
               {filteredUsers.length === 0 && (
-                <p className="py-8 text-center text-slate-500">
+                <p className="py-10 text-center text-sm text-slate-500">
                   No users found.
                 </p>
               )}
-            </div>
+            </>
           )}
         </section>
       </div>
