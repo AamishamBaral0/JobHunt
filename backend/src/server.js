@@ -6,13 +6,12 @@ import cors from "cors";
 import path from "path";
 import fs from "fs";
 
-// Routes
 import authRoutes from "./routes/authRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import profileRoutes from "./routes/profileRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import documentRoutes from "./routes/documentRoutes.js";
 
-// Error middleware
 import {
   notFound,
   errorHandler,
@@ -20,7 +19,6 @@ import {
 
 const app = express();
 
-// CORS Configuration
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
@@ -28,20 +26,18 @@ app.use(
   })
 );
 
-// Middleware
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
-// SPRINT 5: FILE UPLOAD CONFIGURATION
-
 const uploadDir = path.resolve("src/uploads");
 const cvDir = path.join(uploadDir, "cvs");
+const documentDir = path.join(uploadDir, "documents");
 
-// Create upload directories
 fs.mkdirSync(uploadDir, { recursive: true });
 fs.mkdirSync(cvDir, { recursive: true });
+fs.mkdirSync(documentDir, { recursive: true });
 
-// Serve profile pictures but block private CV files
+// Keep CVs and documents private
 app.use(
   "/uploads",
   (req, res, next) => {
@@ -49,11 +45,13 @@ app.use(
 
     if (
       requestedPath === "/cvs" ||
-      requestedPath.startsWith("/cvs/")
+      requestedPath.startsWith("/cvs/") ||
+      requestedPath === "/documents" ||
+      requestedPath.startsWith("/documents/")
     ) {
       return res.status(403).json({
         success: false,
-        message: "CV files are private",
+        message: "Private files cannot be accessed directly",
       });
     }
 
@@ -65,13 +63,13 @@ app.use(
   })
 );
 
-// API Routes
+// API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/documents", documentRoutes);
 
-// Home Route
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
@@ -79,11 +77,9 @@ app.get("/", (req, res) => {
   });
 });
 
-// Error Handling
 app.use(notFound);
 app.use(errorHandler);
 
-// Start Server
 const PORT = process.env.PORT || 8000;
 
 app.listen(PORT, () => {
