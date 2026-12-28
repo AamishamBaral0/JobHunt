@@ -1,5 +1,3 @@
-import heroImage from "../assets/hero.jpeg";
-import Gallery from "../components/Gallery";
 import { Link } from "react-router-dom";
 import {
   Search,
@@ -86,12 +84,7 @@ export default function Home() {
 
           {/* RIGHT VISUAL */}
           <div className="relative mx-auto w-full max-w-xl">
-            <img
-              src={heroImage}
-              alt="Professionals working together in an office"
-              fetchPriority="high"
-              className="aspect-4/3 w-full rounded-[28px] object-cover shadow-xl shadow-blue-100"
-            />
+            <div className="aspect-4/3 w-full rounded-[28px] bg-gradient-to-br from-blue-600 to-indigo-700" />
             <div className="absolute bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white/95 p-4 shadow-lg">
               <BriefcaseBusiness size={24} className="text-blue-600" />
               <div>
@@ -149,8 +142,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      <Gallery />
 
       {/* FINAL CTA */}
       <section className="px-5 pb-16 sm:px-8 lg:px-14">
