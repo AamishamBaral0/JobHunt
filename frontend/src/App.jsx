@@ -10,10 +10,12 @@ import Register from "./pages/Register";
 import Terms from "./pages/Terms";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
+import Applications from "./pages/Applications";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import NotFound from "./pages/NotFound";
 
+// Layout for public pages
 function PublicLayout() {
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -38,7 +40,7 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/terms" element={<Terms />} />
 
-        {/* Profile remains accessible without a picture */}
+        {/* User Profile */}
         <Route
           path="/profile"
           element={
@@ -48,6 +50,7 @@ export default function App() {
           }
         />
 
+        {/* Page Not Found */}
         <Route path="*" element={<NotFound />} />
       </Route>
 
@@ -60,6 +63,19 @@ export default function App() {
             requirePicture
           >
             <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* My Applications and Documents */}
+      <Route
+        path="/applications"
+        element={
+          <ProtectedRoute
+            roles={["jobseeker"]}
+            requirePicture
+          >
+            <Applications />
           </ProtectedRoute>
         }
       />
