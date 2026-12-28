@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router-dom";
 
 const API_URL = "http://localhost:8000";
 
+// Get user information from local storage
 export const getUser = () => {
   try {
     return JSON.parse(localStorage.getItem("user"));
@@ -34,7 +35,7 @@ export default function ProtectedRoute({
         if (response.status === 401) {
           if (active) {
             setUser(null);
-            setLoading(false);
+            localStorage.removeItem("user");
           }
           return;
         }
@@ -47,7 +48,10 @@ export default function ProtectedRoute({
 
         if (active) {
           setUser(data.user);
-          localStorage.setItem("user", JSON.stringify(data.user));
+          localStorage.setItem(
+            "user",
+            JSON.stringify(data.user)
+          );
         }
       } catch (err) {
         if (active) {
@@ -67,6 +71,7 @@ export default function ProtectedRoute({
     };
   }, []);
 
+  // Loading state
   if (loading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center text-slate-600">
@@ -75,29 +80,43 @@ export default function ProtectedRoute({
     );
   }
 
+  // Error state
   if (error) {
     return (
-      <div className="p-8 text-center text-red-700" role="alert">
+      <div
+        className="p-8 text-center text-red-700"
+        role="alert"
+      >
         {error}
       </div>
     );
   }
 
+  // Redirect unauthenticated users
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: location }}
+        replace
+      />
+    );
   }
 
+  // Check role permissions
   if (roles && !roles.includes(user.role)) {
     return <Navigate to="/" replace />;
   }
 
+  // Only jobseekers require a profile picture
   if (
     requirePicture &&
-    user.role !== "admin" &&
+    user.role === "jobseeker" &&
     !user.profile_picture
   ) {
     return <Navigate to="/profile" replace />;
   }
 
+  // Allow access
   return children;
 }

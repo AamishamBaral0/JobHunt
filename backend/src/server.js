@@ -6,12 +6,19 @@ import cors from "cors";
 import path from "path";
 import fs from "fs";
 
+// Existing Routes
 import authRoutes from "./routes/authRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import profileRoutes from "./routes/profileRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+
+// Document Management
 import documentRoutes from "./routes/documentRoutes.js";
 
+// Job Applications
+import applicationRoutes from "./routes/applicationRoutes.js";
+
+// Error Middleware
 import {
   notFound,
   errorHandler,
@@ -19,6 +26,7 @@ import {
 
 const app = express();
 
+// CORS Configuration
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
@@ -26,9 +34,11 @@ app.use(
   })
 );
 
+// Middleware
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
+// Upload Directories
 const uploadDir = path.resolve("src/uploads");
 const cvDir = path.join(uploadDir, "cvs");
 const documentDir = path.join(uploadDir, "documents");
@@ -37,7 +47,7 @@ fs.mkdirSync(uploadDir, { recursive: true });
 fs.mkdirSync(cvDir, { recursive: true });
 fs.mkdirSync(documentDir, { recursive: true });
 
-// Keep CVs and documents private
+// Serve profile pictures while keeping CVs and documents private
 app.use(
   "/uploads",
   (req, res, next) => {
@@ -63,13 +73,15 @@ app.use(
   })
 );
 
-// API routes
+// API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/documents", documentRoutes);
+app.use("/api/applications", applicationRoutes);
 
+// Home Route
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
@@ -77,9 +89,11 @@ app.get("/", (req, res) => {
   });
 });
 
+// Error Handling
 app.use(notFound);
 app.use(errorHandler);
 
+// Start Server
 const PORT = process.env.PORT || 8000;
 
 app.listen(PORT, () => {

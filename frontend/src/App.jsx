@@ -1,21 +1,36 @@
 import { Routes, Route, Outlet } from "react-router-dom";
 
+// Components
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ProtectedRoute from "./components/ProtectedRoute";
 
+// Public Pages
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Terms from "./pages/Terms";
+import NotFound from "./pages/NotFound";
+
+// User Pages
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import Applications from "./pages/Applications";
+
+// Job Pages
+import Jobs from "./pages/Jobs";
+import JobDetails from "./pages/JobDetails";
+import JobForm from "./pages/JobForm";
+import MyJobs from "./pages/MyJobs";
+
+// Employer Applicant Management
+import EmployerApplicants from "./pages/EmployerApplicants";
+
+// Admin Pages
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
-import NotFound from "./pages/NotFound";
 
-// Layout for public pages
+// Public Layout
 function PublicLayout() {
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -33,7 +48,8 @@ function PublicLayout() {
 export default function App() {
   return (
     <Routes>
-      {/* Public pages */}
+      {/* ================= PUBLIC PAGES ================= */}
+
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -54,7 +70,8 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      {/* Jobseeker / Employer Dashboard */}
+      {/* ================= DASHBOARD ================= */}
+
       <Route
         path="/dashboard"
         element={
@@ -67,7 +84,74 @@ export default function App() {
         }
       />
 
-      {/* My Applications and Documents */}
+      {/* ================= FIND JOBS ================= */}
+
+      <Route
+        path="/jobs"
+        element={
+          <ProtectedRoute roles={["jobseeker", "employer"]}>
+            <Jobs />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ================= VIEW JOB DETAILS ================= */}
+
+      <Route
+        path="/jobs/:id"
+        element={
+          <ProtectedRoute roles={["jobseeker", "employer"]}>
+            <JobDetails />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ================= EMPLOYER POST JOB ================= */}
+
+      <Route
+        path="/jobs/new"
+        element={
+          <ProtectedRoute roles={["employer"]}>
+            <JobForm />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ================= EMPLOYER EDIT JOB ================= */}
+
+      <Route
+        path="/jobs/:id/edit"
+        element={
+          <ProtectedRoute roles={["employer", "admin"]}>
+            <JobForm />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ================= EMPLOYER MANAGE JOBS ================= */}
+
+      <Route
+        path="/my-jobs"
+        element={
+          <ProtectedRoute roles={["employer"]}>
+            <MyJobs />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ================= EMPLOYER VIEW APPLICANTS ================= */}
+
+      <Route
+        path="/my-jobs/:jobId/applicants"
+        element={
+          <ProtectedRoute roles={["employer"]}>
+            <EmployerApplicants />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* ================= JOBSEEKER APPLICATIONS ================= */}
+
       <Route
         path="/applications"
         element={
@@ -80,7 +164,8 @@ export default function App() {
         }
       />
 
-      {/* Admin Dashboard */}
+      {/* ================= ADMIN DASHBOARD ================= */}
+
       <Route
         path="/admin"
         element={
@@ -90,7 +175,8 @@ export default function App() {
         }
       />
 
-      {/* Admin User Management */}
+      {/* ================= ADMIN USER MANAGEMENT ================= */}
+
       <Route
         path="/admin/users"
         element={
