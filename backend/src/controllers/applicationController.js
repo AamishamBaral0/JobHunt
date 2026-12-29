@@ -229,3 +229,35 @@ export const updateApplicationStatus = async (req, res, next) => {
     next(error);
   }
 };
+// Get all candidates who applied to the logged-in employer's jobs
+export const getEmployerCandidates = async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+        a.id,
+        a.status,
+        a.applied_at,
+        a.job_id,
+        j.title AS job_title,
+        j.company,
+        u.id AS user_id,
+        u.name,
+        u.email,
+        u.profile_picture,
+        (u.cv_file IS NOT NULL) AS has_cv
+       FROM job_applications a
+       JOIN jobs j ON j.id = a.job_id
+       JOIN users u ON u.id = a.jobseeker_id
+       WHERE j.created_by = $1
+       ORDER BY a.applied_at DESC`,
+      [req.user.id]
+    );
+
+    res.status(200).json({
+      success: true,
+      candidates: result.rows,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

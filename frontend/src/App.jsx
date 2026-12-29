@@ -23,8 +23,9 @@ import JobDetails from "./pages/JobDetails";
 import JobForm from "./pages/JobForm";
 import MyJobs from "./pages/MyJobs";
 
-// Employer Applicant Management
+// Employer Pages
 import EmployerApplicants from "./pages/EmployerApplicants";
+import Candidates from "./pages/Candidates";
 
 // Admin Pages
 import AdminDashboard from "./pages/AdminDashboard";
@@ -48,6 +49,7 @@ function PublicLayout() {
 export default function App() {
   return (
     <Routes>
+
       {/* ================= PUBLIC PAGES ================= */}
 
       <Route element={<PublicLayout />}>
@@ -150,6 +152,17 @@ export default function App() {
         }
       />
 
+      {/* ================= EMPLOYER CANDIDATES ================= */}
+
+      <Route
+        path="/candidates"
+        element={
+          <ProtectedRoute roles={["employer"]}>
+            <Candidates />
+          </ProtectedRoute>
+        }
+      />
+
       {/* ================= JOBSEEKER APPLICATIONS ================= */}
 
       <Route
@@ -185,6 +198,7 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+
     </Routes>
   );
 }
